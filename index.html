@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Infinite Library</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: url("https://muitnoida.edu.in/Admin/uploads/banner/f7fe46b3-ec5a-4b0c-8d8d-799e6e9be6a3.jpg") no-repeat center center/cover;
+      animation: fadeIn 2s ease;
+    }
+    @keyframes fadeIn {
+      from {opacity: 0;}
+      to {opacity: 1;}
+    }
+    .card {
+      background: rgba(255,255,255,0.9);
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0px 6px 15px rgba(0,0,0,0.3);
+      width: 350px;
+      text-align: center;
+      animation: slideUp 1s ease;
+    }
+    @keyframes slideUp {
+      from {transform: translateY(50px); opacity: 0;}
+      to {transform: translateY(0); opacity: 1;}
+    }
+    h1 {
+      color: #5a2ea6;
+      margin-bottom: 15px;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #5a2ea6;
+      color: white;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #764ba2;
+    }
+    .hidden {
+      display: none;
+    }
+    .link {
+      color: #5a2ea6;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login -->
+  <div id="loginCard" class="card">
+    <h1>📚 Infinite Library</h1>
+    <h2>Admin Login</h2>
+    <input type="text" id="loginUser" placeholder="Username">
+    <input type="password" id="loginPass" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <p>Don’t have an account? <span class="link" onclick="showSignup()">Sign Up</span></p>
+  </div>
+
+  <!-- Signup -->
+  <div id="signupCard" class="card hidden">
+    <h1>📚 Infinite Library</h1>
+    <h2>Admin Signup</h2>
+    <input type="text" id="signupUser" placeholder="Username">
+    <input type="password" id="signupPass" placeholder="Password">
+    <button onclick="signup()">Sign Up</button>
+    <p>Already registered? <span class="link" onclick="showLogin()">Login</span></p>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard" class="hidden card" style="width:90%;max-width:1000px;text-align:left;">
+    <h1>📘 Student Book Issue System</h1>
+    <h3>Issue Book</h3>
+    <input type="text" id="sName" placeholder="Student Name">
+    <input type="text" id="sRoll" placeholder="Roll No">
+    <select id="sDept">
+      <option value="">Select Department</option>
+      <option>School of Engineering & Technology</option>
+      <option>School of Media & Animation</option>
+      <option>Law School / Maharishi Law School</option>
+      <option>School of Business Management</option>
+      <option>School of Science & Humanities</option>
+      <option>School of Pharmaceutical Sciences</option>
+      <option>School of Science of Consciousnes</option>
+    </select>
+    <input type="text" id="sClass" placeholder="Class">
+    <input type="text" id="bookTitle" placeholder="Book Title">
+    <button onclick="issueBook()">Issue Book</button>
+
+    <h3>Issued Books</h3>
+    <input type="text" id="search" placeholder="Search by Name or Department" onkeyup="loadBooks()">
+    <table border="1" width="100%" cellpadding="5" cellspacing="0">
+      <thead>
+        <tr style="background:#5a2ea6;color:white;">
+          <th>Name</th><th>Roll</th><th>Dept</th><th>Class</th><th>Book</th><th>Issue Date</th><th>Fine</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="bookTable"></tbody>
+    </table>
+  </div>
+
+<script>
+  let users = JSON.parse(localStorage.getItem("users")) || [];
+  let issues = JSON.parse(localStorage.getItem("issues")) || [];
+
+  function showSignup(){
+    document.getElementById("loginCard").classList.add("hidden");
+    document.getElementById("signupCard").classList.remove("hidden");
+  }
+  function showLogin(){
+    document.getElementById("signupCard").classList.add("hidden");
+    document.getElementById("loginCard").classList.remove("hidden");
+  }
+  function signup(){
+    let u=document.getElementById("signupUser").value;
+    let p=document.getElementById("signupPass").value;
+    if(!u||!p) return alert("Fill all fields");
+    users.push({u,p});
+    localStorage.setItem("users",JSON.stringify(users));
+    alert("Signup Successful! Login now.");
+    showLogin();
+  }
+  function login(){
+    let u=document.getElementById("loginUser").value;
+    let p=document.getElementById("loginPass").value;
+    let ok=users.find(x=>x.u===u&&x.p===p);
+    if(ok){
+      document.getElementById("loginCard").classList.add("hidden");
+      document.getElementById("dashboard").classList.remove("hidden");
+      loadBooks();
+    } else alert("Invalid Credentials");
+  }
+
+  function issueBook(){
+    let sName=document.getElementById("sName").value;
+    let sRoll=document.getElementById("sRoll").value;
+    let sDept=document.getElementById("sDept").value;
+    let sClass=document.getElementById("sClass").value;
+    let bookTitle=document.getElementById("bookTitle").value;
+    if(!sName||!sRoll||!sDept||!sClass||!bookTitle) return alert("Fill all fields");
+    let date=new Date().toISOString().split("T")[0];
+    issues.push({sName,sRoll,sDept,sClass,bookTitle,date});
+    localStorage.setItem("issues",JSON.stringify(issues));
+    loadBooks();
+  }
+
+  function loadBooks(){
+    let table=document.getElementById("bookTable");
+    table.innerHTML="";
+    let search=document.getElementById("search").value.toLowerCase();
+    issues.forEach((b,i)=>{
+      if(b.sName.toLowerCase().includes(search)||b.sDept.toLowerCase().includes(search)||search===""){
+        let issueDate=new Date(b.date);
+        let today=new Date();
+        let diff=Math.floor((today-issueDate)/(1000*60*60*24));
+        let fine=diff>4?(diff-4)*10:0;
+        let row=`<tr>
+          <td>${b.sName}</td><td>${b.sRoll}</td><td>${b.sDept}</td>
+          <td>${b.sClass}</td><td>${b.bookTitle}</td>
+          <td>${b.date}</td>
+          <td style="color:${fine>0?'red':'green'}">${fine>0?'₹'+fine:'No Fine'}</td>
+          <td>
+            <button onclick="deleteBook(${i})">Delete</button>
+            <button onclick="modifyBook(${i})">Modify</button>
+          </td>
+        </tr>`;
+        table.innerHTML+=row;
+      }
+    });
+  }
+
+  function deleteBook(i){
+    if(confirm("Delete this record?")){
+      issues.splice(i,1);
+      localStorage.setItem("issues",JSON.stringify(issues));
+      loadBooks();
+    }
+  }
+
+  function modifyBook(i){
+    let b=issues[i];
+    let newTitle=prompt("Edit Book Title:",b.bookTitle);
+    if(newTitle!==null && newTitle!==""){
+      issues[i].bookTitle=newTitle;
+      localStorage.setItem("issues",JSON.stringify(issues));
+      loadBooks();
+    }
+  }
+</script>
+
+</body>
+</html>
